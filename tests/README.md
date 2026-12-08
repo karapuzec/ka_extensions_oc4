@@ -38,6 +38,7 @@ setup, for example `--tests=testInstall,testModification,testSafeMode`).
 - `testSafeMode` - the safe mode code is saved on the Ka Extensions page (wrong characters are rejected), the
   `route=ka_safe_mode&code=` URL sets an httponly SameSite=Lax cookie and turns kamod off for this browser only,
   a wrong code is ignored, the code survives a kamod rebuild, a changed or empty code and the exit URL turn safe mode off
+- `testUpdateFiles` - a package with the same code is uploaded again, the 'Update files' action replaces the files of the installed package (new and removed files, path records, the kamod cache), extensions, settings, permissions, the modification state and the safe mode code are not changed
 - `testStorefront` - storefront pages load without PHP errors
 - `testUninstall` - uninstall through Extension Installer, files and modification are removed, the menu item is gone
 

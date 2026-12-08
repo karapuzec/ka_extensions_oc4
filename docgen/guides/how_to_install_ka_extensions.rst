@@ -50,13 +50,23 @@ on the *User Permissions* page. Other user groups can be given access there as w
 Updating
 --------
 
-OpenCart 4 does not accept an archive of an extension that is already installed, and it does not
-uninstall Ka Extensions while modules based on it are installed. For now Ka Extensions is updated by
-uninstalling and installing again:
+OpenCart 4 does not accept an archive of an extension that is already installed. Ka Extensions adds
+the update of installed packages to the *Extensions > Installer* page. It works for Ka Extensions and
+for any other package:
 
-1. Uninstall the modules based on Ka Extensions: first on the *Extensions > Ka Extensions* page, then on
-   the *Extensions > Installer* page (see :doc:`removing_ka_extensions`). Uninstalling a module on the
-   Ka Extensions page deletes its settings, save them before.
-2. Uninstall Ka Extensions on the *Extensions > Installer* page and delete the old archive from the list.
-3. Install the new archive of Ka Extensions as described above.
-4. Install the modules again and restore their settings.
+1. Upload the new archive with the same file name (``ka_extensions.ocmod.zip``). The stored archive and
+   the version in the list are replaced.
+2. Click the **Update files** button next to the package in the list of installed extensions.
+   The directory of the extension is replaced by the files of the new archive, the path records and the
+   OCMOD modification of the package are updated (its status is kept) and the kamod cache is rebuilt.
+3. If the package has an OCMOD modification, refresh the modifications on the *Extensions > Modifications* page.
+
+The extensions installed on the Ka Extensions page, their settings, the permissions and the safe mode code
+are not changed, so the modules based on Ka Extensions do not have to be uninstalled. Files that are not in
+the archive are deleted from the directory of the extension (the ``active.kamod`` marker is kept).
+
+The button is available while kamod works and in the versions of Ka Extensions that have it. Otherwise (the safe
+mode, a version without the button) uninstall the modules based on Ka Extensions on the *Extensions > Ka Extensions*
+page, uninstall and delete Ka Extensions on the *Extensions > Installer* page (see :doc:`removing_ka_extensions`),
+upload and install the new archive as described above and install the modules again. Uninstalling a module deletes
+its settings unless the module keeps them, save them before.

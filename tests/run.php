@@ -407,9 +407,9 @@ class KaExtTest {
 		$this->saveSafeModeCode('test1a');
 		$config = $this->getKamodConfig();
 		$this->check(isset($config['safe_mode_code']) && $config['safe_mode_code'] == 'test1a' && !empty($config['admin_dir']), 'safe mode: the code is saved to config/kamod.php');
-		$resp = $this->http('extension/ka_extensions/extensions');
-		$this->checkNoErrors($resp, 'safe mode: Ka Extensions page with the code');
-		$this->check(strpos($resp['body'], 'route=ka_safe_mode&amp;code=test1a') !== false || strpos($resp['body'], 'route=ka_safe_mode&code=test1a') !== false, 'safe mode: the page shows the safe mode URL');
+		$resp = $this->http('extension/ka_extensions/extensions.settings');
+		$this->checkNoErrors($resp, 'safe mode: Ka Extensions settings page with the code');
+		$this->check(strpos($resp['body'], 'route=ka_safe_mode&amp;code=test1a') !== false || strpos($resp['body'], 'route=ka_safe_mode&code=test1a') !== false, 'safe mode: the settings page shows the safe mode URL');
 
 		$res = $this->openSafeMode('safe1', 'test1a');
 		$this->check($res['url']['code'] == 302 && preg_match('/^Set-Cookie: ka_safe_mode_code=test1a;.*HttpOnly/mi', $res['url']['headers']) && preg_match('/^Set-Cookie: ka_safe_mode_code=.*SameSite=Lax/mi', $res['url']['headers']), 'safe mode: the URL sets an httponly SameSite=Lax cookie and redirects');
@@ -442,6 +442,83 @@ class KaExtTest {
 		$this->saveSafeModeCode('');
 		$this->check($this->hasMenuItem($this->sessionDashboard('safe2')['body']) && $this->hasMenuItem($this->openSafeMode('safe3', 'test2b')['dashboard']['body']), 'safe mode: an empty code disables safe mode');
 		$this->checkNoErrors($this->httpUrl($this->base_url . 'index.php'), 'safe mode: storefront works');
+	}
+
+	/*
+		Builds a package of the library with a marker file and another version in install.json.
+	*/
+	protected function buildNextPackage($version) {
+		$file = $this->opt['work-dir'] . '_ka_extensions_next/ka_extensions.ocmod.zip';
+		@mkdir(dirname($file), 0777, true);
+		copy($this->opt['package'], $file);
+		$zip = new ZipArchive();
+		$zip->open($file);
+		$json = json_decode($zip->getFromName('install.json'), true);
+		$json['version'] = $version;
+		$zip->addFromString('install.json', json_encode($json));
+		$zip->addFromString('update_marker.txt', 'marker ' . $version);
+		$zip->deleteName('readme.ka_extensions.txt');
+		$zip->close();
+		return $file;
+	}
+
+	/*
+		The same package code is uploaded again and the 'Update files' action replaces the files of the installed
+		package. Extensions, settings, permissions, the modification state and the safe mode code are not changed.
+	*/
+	protected function testUpdateFiles() {
+		$version = '9.9.9.9';
+		$file    = $this->buildNextPackage($version);
+
+		$this->saveSafeModeCode('UpdateCode1');
+		$this->checkNoErrors($this->httpUrl($this->base_url . 'index.php'), 'storefront home before the update');
+
+		$before = array(
+			'extensions'   => $this->query("SELECT * FROM oc_extension ORDER BY extension_id"),
+			'settings'     => $this->query("SELECT `code`, `key`, `value` FROM oc_setting WHERE `code` <> 'kareg' ORDER BY setting_id"),
+			'permissions'  => $this->query("SELECT * FROM oc_user_group ORDER BY user_group_id"),
+			'modification' => $this->value("SELECT status FROM oc_modification WHERE code = 'ka_extensions'"),
+			'kamod_config' => $this->getKamodConfig(),
+		);
+		$install_id = $this->getInstallId();
+
+		$resp = $this->http('marketplace/installer.upload', array('file' => new CURLFile($file, 'application/zip', 'ka_extensions.ocmod.zip')));
+		$json = json_decode($resp['body'], true);
+		$this->check(!empty($json['success']), 'the package with the same code is accepted: ' . substr(strip_tags($resp['body']), 0, 300));
+		$this->check($this->getInstallId() == $install_id, 'no new install record is created');
+		$this->check($this->value("SELECT version FROM oc_extension_install WHERE extension_install_id = '$install_id'") == $version, 'the version of the install record is updated');
+		$this->check(!is_file($this->store_dir . '/extension/ka_extensions/update_marker.txt'), 'the files are not changed by the upload');
+
+		$error = $this->runInstaller('marketplace/installer.updateFiles');
+		$this->check($error === '', 'files are updated' . ($error ? ": $error" : ''));
+		$this->check(is_file($this->store_dir . '/extension/ka_extensions/update_marker.txt'), 'new files are in place');
+		$this->check(!is_file($this->store_dir . '/extension/ka_extensions/readme.ka_extensions.txt'), 'files removed from the package are deleted');
+		$this->check(!glob($this->store_dir . '/extension/.ka_update_*'), 'temporary directories are removed');
+		$this->check(!is_file($this->store_dir . '/system/storage/cache.kamod/valid.kamod'), 'the kamod cache is marked as invalid');
+
+		$this->checkNoErrors($this->httpUrl($this->base_url . 'index.php'), 'storefront home after the update');
+		$this->check(is_file($this->store_dir . '/system/storage/cache.kamod/valid.kamod'), 'the kamod cache is rebuilt');
+		$this->checkNoErrors($this->http('extension/ka_extensions/extensions'), 'Ka Extensions page after the update');
+
+		$paths = array_column($this->query("SELECT path FROM oc_extension_path WHERE extension_install_id = '$install_id'"), 'path');
+		sort($paths);
+		$files = array();
+		$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->store_dir . '/extension/ka_extensions', FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST);
+		foreach ($it as $item) {
+			$files[] = 'ka_extensions/' . str_replace('\\', '/', substr($item->getPathname(), strlen($this->store_dir . '/extension/ka_extensions/')));
+		}
+		$files[] = 'ka_extensions';
+		sort($files);
+		$this->check($paths == $files, 'path records match the files');
+
+		$this->check($this->query("SELECT * FROM oc_extension ORDER BY extension_id") === $before['extensions'], 'extensions are not changed');
+		$this->check($this->query("SELECT `code`, `key`, `value` FROM oc_setting WHERE `code` <> 'kareg' ORDER BY setting_id") === $before['settings'], 'settings are not changed');
+		$this->check($this->query("SELECT * FROM oc_user_group ORDER BY user_group_id") === $before['permissions'], 'permissions are not changed');
+		$this->check($this->value("SELECT status FROM oc_modification WHERE code = 'ka_extensions'") == $before['modification'], 'the status of the modification is kept');
+		$this->check($this->getKamodConfig() === $before['kamod_config'], 'the safe mode code is kept');
+
+		$errors = $this->getErrors();
+		$this->check(empty($errors), 'no errors in log after the update' . ($errors ? ': ' . implode(' | ', $errors) : ''));
 	}
 
 	protected function testStorefront() {
@@ -615,7 +692,7 @@ class KaExtTest {
 	public function run() {
 		$this->testPackage();
 		$this->setup();
-		$tests = array('testInstall', 'testModification', 'testMenu', 'testLicenseServer', 'testSafeMode', 'testStorefront', 'testUninstall');
+		$tests = array('testInstall', 'testModification', 'testMenu', 'testLicenseServer', 'testSafeMode', 'testUpdateFiles', 'testStorefront', 'testUninstall');
 		if (!empty($this->opt['tests'])) {
 			$tests = explode(',', $this->opt['tests']);
 		} elseif (isset($this->opt['keep'])) {
