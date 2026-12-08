@@ -82,8 +82,8 @@ class Twig extends \Opencart\System\Library\Template\Twig {
 			mkdir($store_cache_dir, 0777, true);
 		}
 		
-		$this->kamod_cache_loader = new \Twig\Loader\FilesystemLoader('/', $kamod_cache_dir);
-		$this->store_cache_loader = new \Twig\Loader\FilesystemLoader('/', $store_cache_dir);
+		$this->kamod_cache_loader = new \Twig\Loader\FilesystemLoader('./', $kamod_cache_dir);
+		$this->store_cache_loader = new \Twig\Loader\FilesystemLoader('./', $store_cache_dir);
 		
 		$is_store_cache_found = false;
 		foreach($paths as $k => $v) {
