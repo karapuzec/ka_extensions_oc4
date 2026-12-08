@@ -113,4 +113,36 @@ CNTTXT;
 		parent::editStatus($extension_install_id, $status);
 		KamodManager::getInstance()->markKamodCacheInvalid();				
 	}	
+
+
+	/**
+	Updates the information of an install record of the Extension Installer (name, description, version,
+	author, link). The status and the download ids are not changed.
+
+	$extension_install_id - the install record.
+	$data - name, description, version, author, link.
+	*/
+	public function editInstall(int $extension_install_id, array $data): void {
+		$this->db->query("UPDATE `" . DB_PREFIX . "extension_install` SET
+			`name` = '" . $this->db->escape($data['name']) . "',
+			`description` = '" . $this->db->escape($data['description']) . "',
+			`version` = '" . $this->db->escape($data['version']) . "',
+			`author` = '" . $this->db->escape($data['author']) . "',
+			`link` = '" . $this->db->escape($data['link']) . "'
+			WHERE `extension_install_id` = '" . (int)$extension_install_id . "'
+		");
+	}
+
+
+	/**
+	Deletes the path records of an install record. Unlike deletePath() it does not delete any files,
+	the files are managed by the caller.
+
+	$extension_install_id - the install record.
+	*/
+	public function deletePathsByExtensionInstallId(int $extension_install_id): void {
+		$this->db->query("DELETE FROM `" . DB_PREFIX . "extension_path`
+			WHERE `extension_install_id` = '" . (int)$extension_install_id . "'
+		");
+	}
 }
