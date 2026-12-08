@@ -1,3 +1,9 @@
+ver 5.1.1.3
+- Twig: the kamod template loaders use './' as the base path, so templates load on hosting with open_basedir;
+- settings page: a new Ka Extensions settings page opened with the gear button; the safe mode settings are moved there;
+- Installer: uploading a package that is already installed replaces its archive; the new 'Update files' button applies it without uninstalling (shown when the versions differ);
+- the Installer update needs the 'Ka Extensions Ocmod' modification enabled.
+
 ver 5.1.1.2
 - Licenses: the library uses only the API of the ka_licenses module (api_version 1), the old scripts extension/domain_info and extension/register_key are not called any more (the license server ka-station is updated together with the library). The Ka Extensions page asks for the state of all Ka Extensions modules with one request to index.php?route=extension/ka_extensions/ka_licenses/api/checkModules (vendor ka_extensions, code, edition - install.json 'edition' or oc4, the Opencart version); registered and free modules are saved as before, unregistered and expired ones are not registered. The registration of a key goes to .../ka_licenses/api/linkLicense (license_key, surface_uri, vendor, code, edition, opencart_version). When the license server is not available or its answer is not valid (connection refused, timeout, HTTP 404 / 5xx, empty or not JSON answer, no api_version) or it returns an error, nothing is changed: one request, the saved states are kept, no module is disabled or shown as unlicensed, the error is written to the log. Tests: tests/run.php testLicenseServer (a local test server tests/fixtures/license_server).
 - HiddenSettings: hidden values of a module (installed version, counters, reference data) in the group '<ext_code>_hidden' of the setting table, ported from Ka Extensions for OpenCart 3 (get, set, increase). Saving the settings page does not overwrite them;
