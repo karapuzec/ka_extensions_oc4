@@ -47,3 +47,4 @@ $_['error_safe_mode_code'] = 'Only latin letters and numbers are allowed in the 
 $_['txt_safe_mode_active'] = 'Safe mode is on. Kamod and all Ka extensions are disabled in this browser, so this page is not available. Fix the problem (for example, disable the module that breaks the store), then exit safe mode.';
 $_['txt_safe_mode_dashboard'] = 'Go to the dashboard';
 $_['txt_safe_mode_exit'] = 'Exit safe mode';
+$_['txt_settings'] = 'Settings';

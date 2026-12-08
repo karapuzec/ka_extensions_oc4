@@ -1,0 +1,43 @@
+{#
+    $Project$
+    $Author$
+    $Version$ ($Revision$)
+#}
+
+{% extends '@ka_common/pages/page.twig' %}
+
+{% block page_buttons %}
+        <button type="submit" form="form-settings" data-bs-toggle="tooltip" title="{{ t('button_save') }}" class="btn btn-primary"><i class="fas fa-save"></i></button>
+        <a href="{{ action_cancel }}" data-bs-toggle="tooltip" title="{{ t('button_back') }}" class="btn btn-light"><i class="fas fa-reply"></i></a>
+{% endblock %}
+
+{% block page_contents %}
+
+	{% include '@ka_common/company_info.twig' %}
+
+	{% embed '@ka_common/card.twig' with {'header': t('txt_settings'), icon:'fa-cog'} %}
+		{% block contents %}
+
+			<form action="{{ action_save_safe_mode }}" method="post" id="form-settings">
+
+				{# Safe Mode #}
+				<fieldset>
+					<legend>{{ t('txt_safe_mode') }}</legend>
+					<div class="row mb-3">
+						<label class="col-sm-2 col-form-label" for="input-safe_mode_code">{{ t('txt_title_safe_mode_code') }}</label>
+						<div class="col-sm-10">
+							<input type="text" name="safe_mode_code" value="{{ safe_mode_code }}" id="input-safe_mode_code" class="form-control" pattern="[A-Za-z0-9]*" autocomplete="off"/>
+							<div class="form-text">{{ t('txt_tooltip_safe_mode_code') }}</div>
+							{% if safe_mode_code %}
+								<div class="form-text">{{ t('txt_safe_mode_url') }} <code>{{ safe_mode_url }}{{ safe_mode_code }}</code></div>
+							{% endif %}
+						</div>
+					</div>
+				</fieldset>
+
+				{# more settings groups can be added here #}
+
+			</form>
+		{% endblock %}
+	{% endembed %}
+{% endblock %}

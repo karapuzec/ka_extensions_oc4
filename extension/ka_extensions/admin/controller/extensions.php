@@ -141,14 +141,46 @@ class Extensions extends \Opencart\Extension\KaExtensions\System\Controller {
 		
 		$this->data['is_ka_cache_valid'] = KamodManager::getInstance()->isKamodCacheValid();
 
+		$this->data['settings_url'] = $this->url->linka('extension/ka_extensions/extensions|settings');
+		
+		$this->showPage('extension/ka_extensions/extensions');
+	}
+
+	/**
+		Shows the Ka Extensions settings page. The safe mode settings are the first group of the page,
+		other settings groups can be added later.
+	*/
+	public function settings() {
+
+		$this->data['heading_title'] = $this->language->get('Ka Extensions');
+
+		$this->document->setTitle($this->data['heading_title']);
+
+		$this->data['extension_version'] = ControllerInstaller::$ka_extensions_version;
+
+		$this->data['breadcrumbs'] = array();
+		$this->data['breadcrumbs'][] = array(
+			'text' => $this->language->get('text_home'),
+			'href' => $this->url->linka('common/dashboard')
+		);
+		$this->data['breadcrumbs'][] = array(
+			'text' => $this->language->get('Ka Extensions'),
+			'href' => $this->url->linka('extension/ka_extensions/extensions')
+		);
+		$this->data['breadcrumbs'][] = array(
+			'text' => $this->language->get('txt_settings'),
+			'href' => $this->url->linka('extension/ka_extensions/extensions|settings')
+		);
+
 		// safe mode
 		//
 		$config = KamodManager::getConfig();
 		$this->data['safe_mode_code']        = isset($config['safe_mode_code']) ? $config['safe_mode_code'] : '';
 		$this->data['safe_mode_url']         = HTTP_SERVER . 'index.php?route=ka_safe_mode&code=';
 		$this->data['action_save_safe_mode'] = $this->url->linka('extension/ka_extensions/extensions|saveSafeModeCode');
-		
-		$this->showPage('extension/ka_extensions/extensions');
+		$this->data['action_cancel']         = $this->url->linka('extension/ka_extensions/extensions');
+
+		$this->showPage('extension/ka_extensions/settings');
 	}
 
 
@@ -192,7 +224,7 @@ class Extensions extends \Opencart\Extension\KaExtensions\System\Controller {
 			}
 		}
 
-		$this->response->redirect($this->url->linka('extension/ka_extensions/extensions'));
+		$this->response->redirect($this->url->linka('extension/ka_extensions/extensions|settings'));
 	}
 
 	
