@@ -28,6 +28,7 @@ setup, for example `--tests=testInstall,testModification,testSafeMode`).
 
 - `testPackage` - the archive has the expected files at its root, no `active.kamod`, valid install.json and ocmod xml
 - `testInstall` - upload and install through Extension Installer, files are copied, no errors in the log
+- `testUploadBeforeModification` - after the installation the modification is disabled, kamod is not started, uploading the same archive again is refused by the core and there is no Update files button
 - `testModification` - enable 'Ka Extensions Ocmod', refresh, framework.php is patched, all ocmod operations
   are applied, the Modification page loads without errors
 - `testMenu` - 'Ka Extensions' item is in the Extensions menu, the Ka Extensions page opens
@@ -38,6 +39,7 @@ setup, for example `--tests=testInstall,testModification,testSafeMode`).
 - `testSafeMode` - the safe mode code is saved on the Ka Extensions page (wrong characters are rejected), the
   `route=ka_safe_mode&code=` URL sets an httponly SameSite=Lax cookie and turns kamod off for this browser only,
   a wrong code is ignored, the code survives a kamod rebuild, a changed or empty code and the exit URL turn safe mode off
+- `testUpdateFiles` - a package with the same code is uploaded again, the 'Update files' action replaces the files of the installed package (new and removed files, path records, the kamod cache), extensions, settings, permissions, the modification state and the safe mode code are not changed
 - `testStorefront` - storefront pages load without PHP errors
 - `testUninstall` - uninstall through Extension Installer, files and modification are removed, the menu item is gone
 

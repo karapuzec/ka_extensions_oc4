@@ -1,0 +1,18 @@
+<kapatch version="1.0">
+	<changes>
+		<operation type="replace">
+			<search><![CDATA[fa-minus-circle"></i></a>]]></search>
+			<text><![CDATA[fa-minus-circle"></i></a>
+                {% if extension.update %}
+                <a href="{{ extension.update }}" data-bs-toggle="tooltip" title="{{ button_update_files }}" class="btn btn-warning"><i class="fa-solid fa-rotate"></i></a>
+                {% endif %}]]></text>
+		</operation>
+		<operation type="replace">
+			<search><![CDATA[<td class="align-text-top">{{ extension.version }}</td>]]></search>
+			<text><![CDATA[<td class="align-text-top">{{ extension.version }}
+              {% if extension.new_version %}
+              <br /><span class="badge bg-info">{{ extension.new_version }}</span>
+              {% endif %}</td>]]></text>
+		</operation>
+	</changes>
+</kapatch>
