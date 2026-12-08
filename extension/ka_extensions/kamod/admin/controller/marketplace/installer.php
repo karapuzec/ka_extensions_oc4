@@ -50,10 +50,19 @@ class Installer extends \Opencart\Admin\Controller\Marketplace\Installer {
 		$token = $this->session->data['user_token'];
 
 		foreach ($data['extensions'] as $k => $extension) {
-			$data['extensions'][$k]['update'] = '';
+			$data['extensions'][$k]['update']      = '';
+			$data['extensions'][$k]['new_version'] = '';
 
 			if (!empty($extension['status']) && $extension['code'] != 'opencart') {
 				$data['extensions'][$k]['update'] = $this->url->link('marketplace/installer.updateFiles', 'user_token=' . $token . '&extension_install_id=' . $extension['extension_install_id']);
+			}
+
+			if ($extension['code'] != 'opencart') {
+				$stored_version = $this->getStoredPackageVersion($extension['code']);
+
+				if ($stored_version !== '' && $stored_version != $extension['version']) {
+					$data['extensions'][$k]['new_version'] = sprintf($this->language->get('text_new_version'), $stored_version);
+				}
 			}
 		}
 
@@ -66,10 +75,10 @@ class Installer extends \Opencart\Admin\Controller\Marketplace\Installer {
 
 
 	/**
-	Uploads a package. A package with a code that is already known (the stored file or the install
-	record exists) replaces the stored package and updates its install record instead of the
-	'Extension already installed!' error. The files of an installed package are replaced later by
-	the 'Update files' action.
+	Uploads a package. A package with an existing install record replaces the stored package only:
+	the install record (version and other install.json data) is not changed, it is updated when the
+	'Update files' action applies the archive. A package without an install record is uploaded by the
+	core Extension Installer.
 
 	@return void
 	*/
@@ -77,12 +86,12 @@ class Installer extends \Opencart\Admin\Controller\Marketplace\Installer {
 
 		$code = $this->getUploadCode();
 
-		if ($code === '' || $code == 'opencart' || !$this->isKnownPackage($code)) {
-			parent::upload();
+		if ($code !== '' && $code != 'opencart' && $this->isKnownPackage($code)) {
+			$this->replaceUpload($code);
 			return;
 		}
 
-		$this->replaceUpload($code);
+		parent::upload();
 	}
 
 
@@ -183,16 +192,15 @@ class Installer extends \Opencart\Admin\Controller\Marketplace\Installer {
 
 
 	/*
-		A package is known when its file is stored or the install record exists.
+		A package is known when the install record exists (the core upload refuses it then).
 	*/
 	protected function isKnownPackage(string $code): bool {
 
 		$this->load->model('setting/extension');
 
 		$install_info = $this->model_setting_extension->getInstallByCode($code);
-		$is_file      = is_file(DIR_STORAGE . 'marketplace/' . $code . '.ocmod.zip');
 
-		$is_known = ($install_info || $is_file);
+		$is_known = !empty($install_info);
 
 		return $is_known;
 	}
@@ -213,7 +221,6 @@ class Installer extends \Opencart\Admin\Controller\Marketplace\Installer {
 		$upload   = $this->request->files['file'];
 		$filename = basename($upload['name']);
 		$file     = DIR_STORAGE . 'marketplace/' . $filename;
-		$package  = [];
 
 		if (!$this->user->hasPermission('modify', 'marketplace/installer')) {
 			$json['error'] = $this->language->get('error_permission');
@@ -244,19 +251,11 @@ class Installer extends \Opencart\Admin\Controller\Marketplace\Installer {
 		}
 
 		if (!$json) {
-			$extension_data = $this->getInstallData($package['info'], $code);
-			$install_info   = $this->model_setting_extension->getInstallByCode($code);
+			$install_info = $this->model_setting_extension->getInstallByCode($code);
+			$json['success'] = $this->language->get('text_upload_replaced');
 
-			if ($install_info) {
-				$this->model_setting_extension->editInstall((int)$install_info['extension_install_id'], $extension_data);
-			} else {
-				$this->model_setting_extension->addInstall($extension_data);
-			}
-
-			$json['success'] = $this->language->get('text_upload');
-
-			if ($install_info && !empty($install_info['status'])) {
-				$json['success'] = $this->language->get('text_upload_replaced');
+			if (empty($install_info['status'])) {
+				$json['success'] = $this->language->get('text_upload');
 			}
 		}
 
@@ -290,6 +289,27 @@ class Installer extends \Opencart\Admin\Controller\Marketplace\Installer {
 		$result['info'] = $info;
 
 		return $result;
+	}
+
+
+	/*
+		Returns the version of the stored package or an empty string. It differs from the version of the
+		install record when a new archive has been uploaded and not applied by 'Update files' yet.
+	*/
+	protected function getStoredPackageVersion(string $code): string {
+
+		$version = '';
+		$file    = DIR_STORAGE . 'marketplace/' . $code . '.ocmod.zip';
+
+		if (is_file($file)) {
+			$package = $this->readInstallJson($file);
+
+			if (!$package['error'] && isset($package['info']['version'])) {
+				$version = (string)$package['info']['version'];
+			}
+		}
+
+		return $version;
 	}
 
 

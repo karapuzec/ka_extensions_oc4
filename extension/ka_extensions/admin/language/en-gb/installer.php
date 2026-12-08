@@ -12,6 +12,7 @@
 $_['button_update_files']   = 'Update files';
 
 // Text
+$_['text_new_version']      = 'New archive: version %s. Click "Update files" to apply it.';
 $_['text_upload_replaced']  = 'Success: The package has been replaced! Click "Update files" to apply it to the installed extension.';
 $_['text_update_files']     = 'Success: The files of the extension have been updated!';
 $_['text_update_ocmod']     = 'Refresh the modifications to apply the changes of its OCMOD modification.';

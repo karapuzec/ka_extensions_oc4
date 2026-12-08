@@ -54,11 +54,13 @@ OpenCart 4 does not accept an archive of an extension that is already installed.
 the update of installed packages to the *Extensions > Installer* page. It works for Ka Extensions and
 for any other package:
 
-1. Upload the new archive with the same file name (``ka_extensions.ocmod.zip``). The stored archive and
-   the version in the list are replaced.
+1. Upload the new archive with the same file name (``ka_extensions.ocmod.zip``). The stored archive is
+   replaced, the version in the list is not changed yet. The list shows the version of the new archive
+   under the version of the installed one.
 2. Click the **Update files** button next to the package in the list of installed extensions.
-   The directory of the extension is replaced by the files of the new archive, the path records and the
-   OCMOD modification of the package are updated (its status is kept) and the kamod cache is rebuilt.
+   The directory of the extension is replaced by the files of the new archive, the version and other
+   data of the package in the list are updated, the path records and the OCMOD modification of the
+   package are updated (its status is kept) and the kamod cache is rebuilt.
 3. If the package has an OCMOD modification, refresh the modifications on the *Extensions > Modifications* page.
 
 The extensions installed on the Ka Extensions page, their settings, the permissions and the safe mode code

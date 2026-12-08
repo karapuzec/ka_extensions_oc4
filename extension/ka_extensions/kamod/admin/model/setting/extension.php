@@ -123,14 +123,16 @@ CNTTXT;
 	$data - name, description, version, author, link.
 	*/
 	public function editInstall(int $extension_install_id, array $data): void {
-		$this->db->query("UPDATE `" . DB_PREFIX . "extension_install` SET
-			`name` = '" . $this->db->escape($data['name']) . "',
-			`description` = '" . $this->db->escape($data['description']) . "',
-			`version` = '" . $this->db->escape($data['version']) . "',
-			`author` = '" . $this->db->escape($data['author']) . "',
-			`link` = '" . $this->db->escape($data['link']) . "'
-			WHERE `extension_install_id` = '" . (int)$extension_install_id . "'
-		");
+
+		$kadb = new \Opencart\Extension\KaExtensions\System\Db($this->db);
+
+		$kadb->update('extension_install', [
+			'name'        => $data['name'],
+			'description' => $data['description'],
+			'version'     => $data['version'],
+			'author'      => $data['author'],
+			'link'        => $data['link']
+		], "`extension_install_id` = '" . (int)$extension_install_id . "'");
 	}
 
 

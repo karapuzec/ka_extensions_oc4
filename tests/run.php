@@ -486,15 +486,21 @@ class KaExtTest {
 		$json = json_decode($resp['body'], true);
 		$this->check(!empty($json['success']), 'the package with the same code is accepted: ' . substr(strip_tags($resp['body']), 0, 300));
 		$this->check($this->getInstallId() == $install_id, 'no new install record is created');
-		$this->check($this->value("SELECT version FROM oc_extension_install WHERE extension_install_id = '$install_id'") == $version, 'the version of the install record is updated');
+		$installed_version = $this->value("SELECT version FROM oc_extension_install WHERE extension_install_id = '$install_id'");
+		$this->check($installed_version != $version, 'the version of the install record is not changed by the upload (' . $installed_version . ')');
 		$this->check(!is_file($this->store_dir . '/extension/ka_extensions/update_marker.txt'), 'the files are not changed by the upload');
+		$resp = $this->http('marketplace/installer.list');
+		$this->check(strpos($resp['body'], 'New archive: version ' . $version) !== false, 'the list shows that a new archive is waiting');
 
 		$error = $this->runInstaller('marketplace/installer.updateFiles');
 		$this->check($error === '', 'files are updated' . ($error ? ": $error" : ''));
+		$this->check(!is_file($this->store_dir . '/system/storage/cache.kamod/valid.kamod'), 'the kamod cache is marked as invalid');
+		$this->check($this->value("SELECT version FROM oc_extension_install WHERE extension_install_id = '$install_id'") == $version, 'the version of the install record is updated by Update files');
+		$resp = $this->http('marketplace/installer.list');
+		$this->check(strpos($resp['body'], 'New archive:') === false, 'the list does not show a waiting archive after Update files');
 		$this->check(is_file($this->store_dir . '/extension/ka_extensions/update_marker.txt'), 'new files are in place');
 		$this->check(!is_file($this->store_dir . '/extension/ka_extensions/readme.ka_extensions.txt'), 'files removed from the package are deleted');
 		$this->check(!glob($this->store_dir . '/extension/.ka_update_*'), 'temporary directories are removed');
-		$this->check(!is_file($this->store_dir . '/system/storage/cache.kamod/valid.kamod'), 'the kamod cache is marked as invalid');
 
 		$this->checkNoErrors($this->httpUrl($this->base_url . 'index.php'), 'storefront home after the update');
 		$this->check(is_file($this->store_dir . '/system/storage/cache.kamod/valid.kamod'), 'the kamod cache is rebuilt');
