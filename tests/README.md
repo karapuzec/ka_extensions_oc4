@@ -28,6 +28,7 @@ setup, for example `--tests=testInstall,testModification,testSafeMode`).
 
 - `testPackage` - the archive has the expected files at its root, no `active.kamod`, valid install.json and ocmod xml
 - `testInstall` - upload and install through Extension Installer, files are copied, no errors in the log
+- `testUploadBeforeModification` - after the installation the modification is disabled, kamod is not started, uploading the same archive again is refused by the core and there is no Update files button
 - `testModification` - enable 'Ka Extensions Ocmod', refresh, framework.php is patched, all ocmod operations
   are applied, the Modification page loads without errors
 - `testMenu` - 'Ka Extensions' item is in the Extensions menu, the Ka Extensions page opens

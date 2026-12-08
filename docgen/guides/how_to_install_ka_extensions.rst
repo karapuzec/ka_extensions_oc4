@@ -55,8 +55,10 @@ the update of installed packages to the *Extensions > Installer* page. It works 
 for any other package:
 
 1. Upload the new archive with the same file name (``ka_extensions.ocmod.zip``). The stored archive is
-   replaced, the version in the list is not changed yet. The list shows the version of the new archive
-   under the version of the installed one.
+   replaced, the version in the list is not changed yet. If the version in ``install.json`` of the stored
+   archive differs from the installed version (in any direction), the **Update files** button is shown and the
+   list shows the version of the new archive under the version of the installed one. If the versions are equal,
+   the button and this version note are not shown.
 2. Click the **Update files** button next to the package in the list of installed extensions.
    The directory of the extension is replaced by the files of the new archive, the version and other
    data of the package in the list are updated, the path records and the OCMOD modification of the
@@ -67,7 +69,10 @@ The extensions installed on the Ka Extensions page, their settings, the permissi
 are not changed, so the modules based on Ka Extensions do not have to be uninstalled. Files that are not in
 the archive are deleted from the directory of the extension (the ``active.kamod`` marker is kept).
 
-The button is available while kamod works and in the versions of Ka Extensions that have it. Otherwise (the safe
+The update works only when kamod is started: the *Ka Extensions Ocmod* modification is enabled and the
+modifications are refreshed (steps 3 and 4 of the installation). Otherwise the core Extension Installer
+answers ``Extension already installed!`` to the upload of the same archive and the **Update files** button is
+not shown. The button is available in the versions of Ka Extensions that have it. Otherwise (the safe
 mode, a version without the button) uninstall the modules based on Ka Extensions on the *Extensions > Ka Extensions*
 page, uninstall and delete Ka Extensions on the *Extensions > Installer* page (see :doc:`removing_ka_extensions`),
 upload and install the new archive as described above and install the modules again. Uninstalling a module deletes

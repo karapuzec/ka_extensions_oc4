@@ -19,5 +19,6 @@ $_['text_update_ocmod']     = 'Refresh the modifications to apply the changes of
 
 // Error
 $_['error_not_installed']   = 'Warning: The extension is not installed!';
+$_['error_same_version']    = 'Warning: The stored archive has the same version as the installed extension!';
 $_['error_update_extract']  = 'Warning: The package could not be extracted. The installed extension has not been changed!';
 $_['error_update_swap']     = 'Warning: The directory of the extension could not be replaced. The installed extension has not been changed!';

@@ -482,6 +482,14 @@ class KaExtTest {
 		);
 		$install_id = $this->getInstallId();
 
+		// the stored archive is the installed one: the same version, no button and no badge
+		$list = $this->http('marketplace/installer.list')['body'];
+		$this->check(strpos($list, 'installer.updateFiles') === false, 'the same version: no Update files button');
+		$this->check(strpos($list, 'New archive:') === false, 'the same version: no waiting archive badge');
+		$resp = $this->http('marketplace/installer.updateFiles', null, 'extension_install_id=' . $install_id);
+		$json = json_decode($resp['body'], true);
+		$this->check(is_array($json) && !empty($json['error']) && strpos($json['error'], 'same version') !== false, 'the same version: Update files is refused: ' . substr(strip_tags($resp['body']), 0, 300));
+
 		$resp = $this->http('marketplace/installer.upload', array('file' => new CURLFile($file, 'application/zip', 'ka_extensions.ocmod.zip')));
 		$json = json_decode($resp['body'], true);
 		$this->check(!empty($json['success']), 'the package with the same code is accepted: ' . substr(strip_tags($resp['body']), 0, 300));
@@ -491,6 +499,7 @@ class KaExtTest {
 		$this->check(!is_file($this->store_dir . '/extension/ka_extensions/update_marker.txt'), 'the files are not changed by the upload');
 		$resp = $this->http('marketplace/installer.list');
 		$this->check(strpos($resp['body'], 'New archive: version ' . $version) !== false, 'the list shows that a new archive is waiting');
+		$this->check(strpos($resp['body'], 'installer.updateFiles') !== false, 'a higher archive version: the Update files button is shown');
 
 		$error = $this->runInstaller('marketplace/installer.updateFiles');
 		$this->check($error === '', 'files are updated' . ($error ? ": $error" : ''));
@@ -498,6 +507,22 @@ class KaExtTest {
 		$this->check($this->value("SELECT version FROM oc_extension_install WHERE extension_install_id = '$install_id'") == $version, 'the version of the install record is updated by Update files');
 		$resp = $this->http('marketplace/installer.list');
 		$this->check(strpos($resp['body'], 'New archive:') === false, 'the list does not show a waiting archive after Update files');
+		$this->check(strpos($resp['body'], 'installer.updateFiles') === false, 'the Update files button is gone after Update files');
+
+		// an archive with a lower version than the installed one
+		$lower = '1.0.0.0';
+		$resp = $this->http('marketplace/installer.upload', array('file' => new CURLFile($this->buildNextPackage($lower), 'application/zip', 'ka_extensions.ocmod.zip')));
+		$json = json_decode($resp['body'], true);
+		$this->check(!empty($json['success']), 'the package with a lower version is accepted: ' . substr(strip_tags($resp['body']), 0, 300));
+		$list = $this->http('marketplace/installer.list')['body'];
+		$this->check(strpos($list, 'installer.updateFiles') !== false, 'a lower archive version: the Update files button is shown');
+		$this->check(strpos($list, 'New archive: version ' . $lower) !== false, 'a lower archive version: the waiting archive badge is shown');
+		$error = $this->runInstaller('marketplace/installer.updateFiles');
+		$this->check($error === '', 'files are updated to the lower version' . ($error ? ": $error" : ''));
+		$installed = json_decode(file_get_contents($this->store_dir . '/extension/ka_extensions/install.json'), true);
+		$this->check(isset($installed['version']) && $installed['version'] == $lower, 'extension/ka_extensions/install.json has the lower version');
+		$list = $this->http('marketplace/installer.list')['body'];
+		$this->check(strpos($list, 'installer.updateFiles') === false && strpos($list, 'New archive:') === false, 'the button and the badge are gone after the update to the lower version');
 		$this->check(is_file($this->store_dir . '/extension/ka_extensions/update_marker.txt'), 'new files are in place');
 		$this->check(!is_file($this->store_dir . '/extension/ka_extensions/readme.ka_extensions.txt'), 'files removed from the package are deleted');
 		$this->check(!glob($this->store_dir . '/extension/.ka_update_*'), 'temporary directories are removed');
@@ -525,6 +550,19 @@ class KaExtTest {
 
 		$errors = $this->getErrors();
 		$this->check(empty($errors), 'no errors in log after the update' . ($errors ? ': ' . implode(' | ', $errors) : ''));
+	}
+
+	/*
+		Right after the installation of the package the 'Ka Extensions Ocmod' modification is disabled, so kamod
+		is not started and the kamod override of the Extension Installer does not work: uploading the same archive
+		again is refused by the core. After the modification is enabled and refreshed the upload is accepted.
+	*/
+	protected function testUploadBeforeModification() {
+		$this->check($this->value("SELECT status FROM oc_modification WHERE code = 'ka_extensions'") == 0, 'the modification is disabled after the installation');
+
+		$resp = $this->http('marketplace/installer.upload', array('file' => new CURLFile($this->opt['package'], 'application/zip', 'ka_extensions.ocmod.zip')));
+		$this->check(strpos($resp['body'], 'Extension already installed!') !== false, 'kamod is not started: the core refuses the same archive: ' . substr(strip_tags($resp['body']), 0, 300));
+		$this->check(strpos($this->http('marketplace/installer.list')['body'], 'installer.updateFiles') === false, 'kamod is not started: no Update files button');
 	}
 
 	protected function testStorefront() {
@@ -698,7 +736,7 @@ class KaExtTest {
 	public function run() {
 		$this->testPackage();
 		$this->setup();
-		$tests = array('testInstall', 'testModification', 'testMenu', 'testLicenseServer', 'testSafeMode', 'testUpdateFiles', 'testStorefront', 'testUninstall');
+		$tests = array('testInstall', 'testUploadBeforeModification', 'testModification', 'testMenu', 'testLicenseServer', 'testSafeMode', 'testUpdateFiles', 'testStorefront', 'testUninstall');
 		if (!empty($this->opt['tests'])) {
 			$tests = explode(',', $this->opt['tests']);
 		} elseif (isset($this->opt['keep'])) {

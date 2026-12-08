@@ -32,7 +32,8 @@ class Installer extends \Opencart\Admin\Controller\Marketplace\Installer {
 
 
 	/**
-	Adds the 'Update files' button to the packages which are installed.
+	Adds the 'Update files' button and the badge of a waiting archive to the installed packages whose
+	stored archive has a version different from the installed one.
 
 	@return string The rendered list of packages.
 	*/
@@ -53,17 +54,23 @@ class Installer extends \Opencart\Admin\Controller\Marketplace\Installer {
 			$data['extensions'][$k]['update']      = '';
 			$data['extensions'][$k]['new_version'] = '';
 
-			if (!empty($extension['status']) && $extension['code'] != 'opencart') {
+			if ($extension['code'] == 'opencart') {
+				continue;
+			}
+
+			$stored_version    = $this->getStoredPackageVersion($extension['code']);
+			$installed_version = $this->getInstalledVersion($extension['code'], (string)$extension['version']);
+
+			// the button and the badge are shown only when the stored archive has another version
+			if ($stored_version === '' || $stored_version == $installed_version) {
+				continue;
+			}
+
+			if (!empty($extension['status'])) {
 				$data['extensions'][$k]['update'] = $this->url->link('marketplace/installer.updateFiles', 'user_token=' . $token . '&extension_install_id=' . $extension['extension_install_id']);
 			}
 
-			if ($extension['code'] != 'opencart') {
-				$stored_version = $this->getStoredPackageVersion($extension['code']);
-
-				if ($stored_version !== '' && $stored_version != $extension['version']) {
-					$data['extensions'][$k]['new_version'] = sprintf($this->language->get('text_new_version'), $stored_version);
-				}
-			}
+			$data['extensions'][$k]['new_version'] = sprintf($this->language->get('text_new_version'), $stored_version);
 		}
 
 		$data['button_update_files'] = $this->language->get('button_update_files');
@@ -155,6 +162,15 @@ class Installer extends \Opencart\Admin\Controller\Marketplace\Installer {
 
 			if ($package['error']) {
 				$json['error'] = $this->language->get($package['error']);
+			}
+		}
+
+		if (!$json) {
+			$stored_version    = isset($package['info']['version']) ? (string)$package['info']['version'] : '';
+			$installed_version = $this->getInstalledVersion($install_info['code'], (string)$install_info['version']);
+
+			if ($stored_version == $installed_version) {
+				$json['error'] = $this->language->get('error_same_version');
 			}
 		}
 
@@ -306,6 +322,27 @@ class Installer extends \Opencart\Admin\Controller\Marketplace\Installer {
 
 			if (!$package['error'] && isset($package['info']['version'])) {
 				$version = (string)$package['info']['version'];
+			}
+		}
+
+		return $version;
+	}
+
+
+	/*
+		Returns the version of the installed package: the version of extension/<code>/install.json or,
+		when the file is missing or has no version, the version of the install record.
+	*/
+	protected function getInstalledVersion(string $code, string $record_version): string {
+
+		$version = $record_version;
+		$file    = DIR_EXTENSION . $code . '/install.json';
+
+		if (strpos($code, '/') === false && strpos($code, '\\') === false && $code != '.' && $code != '..' && is_file($file)) {
+			$info = json_decode((string)file_get_contents($file), true);
+
+			if (is_array($info) && isset($info['version']) && (string)$info['version'] !== '') {
+				$version = (string)$info['version'];
 			}
 		}
 
